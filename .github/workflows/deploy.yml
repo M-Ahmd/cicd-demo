@@ -43,3 +43,21 @@ jobs:
           context: .
           push: true
           tags: ghcr.io/m-ahmd/cicd-demo:latest
+
+  deploy:
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    steps:
+      - name: Connect to Tailscale Network
+        uses: tailscale/github-action@v4
+        with:
+          authkey: ${{ secrets.TAILSCALE_AUTHKEY }}
+
+      - name: Deploy to WSL2 Server via SSH
+        run: |
+          ssh -o StrictHostKeyChecking=no muhammed@${{ secrets.VPS_IP }} "
+            cd ~/vps-server &&
+            docker compose pull &&
+            docker compose up -d --remove-orphans &&
+            docker image prune -f
+          "
